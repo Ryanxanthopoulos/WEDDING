@@ -8,6 +8,9 @@ create table if not exists public.planner (
   updated_by  text
 );
 
+-- Let the web page (anon key) use the table.
+grant select, insert, update on public.planner to anon, authenticated;
+
 alter table public.planner enable row level security;
 
 create policy "anyone can read"   on public.planner for select to anon using (true);

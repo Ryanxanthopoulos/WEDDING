@@ -147,7 +147,7 @@ td input:hover,td select:hover{border-color:var(--line)}
   <div class="wrap ov">
     <div>
       <div class="kick">Ryan & Morgan</div>
-      <h1 id="title">Married abroad, then six weeks away</h1>
+      <h1 id="title">Married in Greece, then 5 weeks away</h1>
       <p class="sub" id="sub"></p>
     </div>
     <div class="save off" id="save"><i></i><span id="statusMsg">Loading…</span></div>
@@ -241,7 +241,8 @@ const sro=new ResizeObserver(drawScene);sro.observe(scene);
 function renderTop(){
  const s=S.settings,w=wed(),wd=D(s.wedding),dp=D(s.depart),rt=D(s.ret),t=totals(),tg=num(s.target),n=tripN();
  const today=new Date();today.setHours(0,0,0,0);const left=wd?days(today,wd):null;
- $('#title').textContent=w&&w.name?`Married in ${w.name}, then ${n?Math.round(n/7)+' weeks':'six weeks'} away`:'Married abroad, then six weeks away';
+ const after=honey().reduce((a,x)=>a+num(x.nights),0),wk=Math.round(after/7);
+ $('#title').textContent=`Married in ${w&&w.name?w.name:'Greece'}, then ${wk?wk+' week'+(wk>1?'s':''):'5 weeks'} away`;
  const hm=honey().filter(x=>x.name).map(x=>x.name);
  $('#sub').textContent=dp&&rt?`${fmt(dp,{day:'numeric',month:'long',year:'numeric'})} to ${fmt(rt,{day:'numeric',month:'long',year:'numeric'})}${hm.length?' · honeymoon in '+hm.join(', '):''}`:'Choose where you’ll marry and where you’ll go after, then set your dates.';
  const yes=S.guests.filter(g=>g.rsvp==='Yes').length;
@@ -324,12 +325,13 @@ V.legal=()=>`<div class="cols"><div class="legal">
 <li>Or a private celebrant for a small legal ceremony, roughly $550–650 on a weekday in metro Adelaide.</li></ul>
 <h3>Legal overseas</h3>
 <ul><li><b>Everywhere:</b> some countries want proof you’re free to marry, usually a Certificate of No Impediment (CNI) from DFAT or a Single Status certificate from SA Births, Deaths and Marriages. An overseas marriage can’t be registered in Australia, but it’s generally recognised here.</li>
+<li><b>Greece:</b> civil (by the mayor) or religious ceremony, both legally binding; no residency needed. You’ll need passports, birth certificates with an Apostille, a no-impediment declaration translated into Greek, and two witnesses for a civil wedding. Allow about 7 days for the licence, and register the marriage in Greece within 40 days afterwards. Rules vary by town or island, so check with your planner or the local council.</li>
 <li><b>Fiji:</b> licence from the Fiji marriage registry on arrival; passports and original birth certificates; arrive about 3 working days early.</li>
 <li><b>Italy:</b> an Atto Notorio (the Italian Consulate in Adelaide issues it), then a Nulla Osta signed in Italy at the Australian embassy or consulate, legalised at the Prefettura, then the town hall.</li>
 <li><b>Indonesia (Bali):</b> needs a religious and a civil ceremony on the same day, so most Australians go symbolic.</li>
 <li><b>Japan:</b> an Affidavit of Competency to Marry from the Australian embassy, then registration at a city office.</li></ul>
 <p class="note">General information only, not legal advice. Check with the destination’s authorities before you book.</p>
-<p class="note src">Sources: <a href="https://www.smartraveller.gov.au/marriage">Smartraveller</a> · <a href="https://www.sa.gov.au/topics/family-and-community/births-deaths-and-marriages/getting-married-in-the-registry-office">SA Registry Office</a> · <a href="https://www.ag.gov.au/families-and-marriage/marriage/get-married">Attorney-General’s Dept</a> · <a href="https://italy.embassy.gov.au/rome/Marriage.html">Australian Embassy Italy</a></p>
+<p class="note src">Sources: <a href="https://www.smartraveller.gov.au/marriage">Smartraveller</a> · <a href="https://www.sa.gov.au/topics/family-and-community/births-deaths-and-marriages/getting-married-in-the-registry-office">SA Registry Office</a> · <a href="https://www.ag.gov.au/families-and-marriage/marriage/get-married">Attorney-General’s Dept</a> · <a href="https://greece.embassy.gov.au/athn/marriages.html">Australian Embassy Greece</a> · <a href="https://wise.com/au/blog/getting-married-in-greece-guide">Getting married in Greece</a></p>
 </div><aside class="side"><div class="panel"><h3>Key dates</h3>
 <label class="f">Legal ceremony in Adelaide (if doing one)${inp('settings','','legalDate',S.settings.legalDate,'date')}</label>
 <dl class="kv"><dt>Lodge notice by</dt><dd id="noim">${noimMsg()}</dd><dt>Passports valid to</dt><dd id="pass">${passMsg()}</dd></dl></div>
