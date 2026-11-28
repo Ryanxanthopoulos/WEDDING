@@ -93,6 +93,10 @@ label.f input,label.f select,label.f textarea{margin-top:5px;font-weight:400}
 .nameIn:focus{box-shadow:none;border-bottom-color:var(--sea)}
 .nameIn::placeholder{color:var(--muted);opacity:.7}
 .row{display:grid;grid-template-columns:minmax(0,1fr) 110px;gap:12px}
+.row2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:8px}
+.row3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:8px}
+.itb{margin-bottom:18px}
+.num{width:32px;height:32px;border-radius:50%;background:var(--sea);color:#fff;display:grid;place-items:center;font-weight:700;flex:none}
 .ctop{display:flex;align-items:center;gap:10px;justify-content:space-between}
 .dates{font-size:14px;color:var(--muted);white-space:nowrap}
 .wx{display:flex;gap:6px;flex-wrap:wrap;margin:4px 0 12px}
@@ -137,7 +141,7 @@ td input:hover,td select:hover{border-color:var(--line)}
 [hidden]{display:none!important}
 @media(max-width:980px){.cols{grid-template-columns:minmax(0,1fr)}.side{position:static}}
 @media(max-width:760px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media(max-width:600px){.hero{height:470px}.hm .dates{display:none}.sum{grid-template-columns:minmax(0,1fr)}table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;gap:4px 8px;padding:10px;border-bottom:1px solid var(--line)}.stack td{border:0;padding:0}.stack td.full{grid-column:1/-1}.stack td::before{content:attr(data-l);display:block;font-size:12px;color:var(--muted);padding-left:12px}.stack td:last-child::before{content:none}.tl{padding-left:40px}.hm .dot{left:-40px;width:32px;height:32px}.tl::before{left:15px}.row{grid-template-columns:minmax(0,1fr) 92px}}
+@media(max-width:600px){.row3{grid-template-columns:repeat(2,minmax(0,1fr))}.hero{height:470px}.hm .dates{display:none}.sum{grid-template-columns:minmax(0,1fr)}table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;gap:4px 8px;padding:10px;border-bottom:1px solid var(--line)}.stack td{border:0;padding:0}.stack td.full{grid-column:1/-1}.stack td::before{content:attr(data-l);display:block;font-size:12px;color:var(--muted);padding-left:12px}.stack td:last-child::before{content:none}.tl{padding-left:40px}.hm .dot{left:-40px;width:32px;height:32px}.tl::before{left:15px}.row{grid-template-columns:minmax(0,1fr) 92px}}
 @media(prefers-reduced-motion:no-preference){.meter b,.hb .t{transition:width .4s}#plane{animation:fly 2.4s ease-out both}@keyframes fly{from{opacity:0;transform:translateX(-30px)}to{opacity:1;transform:none}}}
 </style>
 </head>
@@ -169,8 +173,8 @@ const WHEN=['12+ months before','9–12 months before','6–9 months before','3�
 const WX=['Poor','Risky','OK','Good','Ideal'];
 const uid=()=>Math.random().toString(36).slice(2,9);
 const T=(w,t)=>({id:uid(),when:w,text:t,done:false});
-const DEF={v:3,
- settings:{depart:'',ret:'',wedding:'',legalDate:'',guests:0,target:0,contPct:10,weddingId:''},
+const DEF={v:4,
+ settings:{wedding:'',legalDate:'',target:0,contPct:10,weddingId:''},
  dests:[],
  budget:['Legal|Legal ceremony & paperwork','Wedding|Venue / wedding package','Wedding|Celebrant or officiant','Wedding|Photographer','Wedding|Outfits & alterations','Wedding|Rings','Wedding|Hair & makeup','Travel|International flights','Travel|Flights & trains between stops','Travel|Accommodation','Travel|Travel insurance','Travel|Visas','Spending|Food, activities & spending money'].map(x=>{const[c,i]=x.split('|');return{id:uid(),cat:c,item:i,est:0,actual:0,paid:false}}),
  guests:[],
@@ -194,19 +198,30 @@ const sh={day:'numeric',month:'short'};
 const add=(d,n)=>{const x=new Date(d);x.setDate(x.getDate()+n);return x};
 const days=(a,b)=>a&&b?Math.round((b-a)/864e5):0;
 const $=s=>document.querySelector(s);
-const K='wedding-planner-rm-v3';
-function fix(d){const o=clone(DEF);if(!d||typeof d!=='object')return o;for(const k of Object.keys(o))if(d[k]!==undefined)o[k]=d[k];o.v=3;o.settings=Object.assign(clone(DEF.settings),d.settings||{});
+const K='wedding-planner-rm-v4';
+const iso=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+function fix(d){const o=clone(DEF);if(!d||typeof d!=='object')return o;for(const k of Object.keys(o))if(d[k]!==undefined)o[k]=d[k];o.settings=Object.assign(clone(DEF.settings),d.settings||{});
  if(!o.settings.weddingId&&d.settings&&d.settings.dest)o.settings.weddingId=d.settings.dest;
  for(const k of ['dests','budget','guests','tasks'])if(!Array.isArray(o[k]))o[k]=[];
- o.dests=o.dests.map(x=>({id:x.id||uid(),name:x.name||'',where:x.where||'',nights:x.nights===undefined||x.nights===''?7:num(x.nights),season:num(x.season)||0,notes:x.notes||''}));return o}
+ const old=(num(d.v))<4;let c0=old&&d.settings?D(d.settings.depart):null;
+ if(old){const wi=o.dests.findIndex(x=>x.id===o.settings.weddingId);if(wi>0)o.dests.unshift(o.dests.splice(wi,1)[0])}
+ o.dests=o.dests.map(x=>{let start=x.start||'',end=x.end||'';if(old&&c0&&x.nights!==undefined){start=iso(c0);c0=add(c0,num(x.nights));end=iso(c0)}
+  const stops=Array.isArray(x.stops)?x.stops.map(t=>({id:t.id||uid(),place:t.place||'',nights:t.nights===''||t.nights===undefined?'':num(t.nights),stay:t.stay||'',notes:t.notes||''})):(old&&x.where?[{id:uid(),place:x.where,nights:num(x.nights)||'',stay:'',notes:x.notes||''}]:[]);
+  return{id:x.id||uid(),name:x.name||'',start,end,stops}});
+ o.v=4;return o}
 let S=clone(DEF);
-try{const l=JSON.parse(localStorage.getItem(K)||'null');if(l&&l.settings)S=fix(l)}catch(e){}
+try{const l=JSON.parse(localStorage.getItem(K)||localStorage.getItem('wedding-planner-rm-v3')||'null');if(l&&l.settings)S=fix(l)}catch(e){}
 
 const wed=()=>S.dests.find(x=>x.id===S.settings.weddingId)||null;
-const honey=()=>S.dests.filter(x=>x.id!==S.settings.weddingId);
+const byStart=(a,b)=>{const x=D(a.start),y=D(b.start);if(x&&y)return x-y;if(x)return -1;if(y)return 1;return 0};
+const honey=()=>S.dests.filter(x=>x.id!==S.settings.weddingId).sort(byStart);
 const route=()=>{const w=wed();return w?[w,...honey()]:honey()};
-const tripN=()=>days(D(S.settings.depart),D(S.settings.ret));
-function stopDates(){let d=D(S.settings.depart);const m={};for(const x of route()){const s=d?new Date(d):null,e=d?add(d,num(x.nights)):null;m[x.id]={s,e};if(d)d=e}return m}
+const nightsOf=x=>Math.max(0,days(D(x.start),D(x.end)));
+const tripStart=()=>{const a=route().map(x=>D(x.start)).filter(Boolean);return a.length?new Date(Math.min(...a)):null};
+const tripEnd=()=>{const a=route().map(x=>D(x.end)).filter(Boolean);return a.length?new Date(Math.max(...a)):null};
+const tripN=()=>days(tripStart(),tripEnd());
+const ddr=x=>x.start&&x.end?`${fmt(D(x.start),sh)} – ${fmt(D(x.end),sh)}`:x.start?`from ${fmt(D(x.start),sh)}`:'Dates to set';
+function stopDates(x){let d=D(x.start);const m={};for(const t of x.stops){const s=d?new Date(d):null,e=d?add(d,num(t.nights)):null;m[t.id]={s,e};if(d)d=e}return m}
 const dr=r=>r&&r.s?`${fmt(r.s,sh)} – ${fmt(r.e,sh)}`:'';
 function totals(){const lines=S.budget.reduce((a,b)=>a+num(b.est),0);const cont=lines*num(S.settings.contPct)/100;const paid=S.budget.filter(b=>b.paid).reduce((a,b)=>a+(num(b.actual)||num(b.est)),0);return{lines,cont,est:lines+cont,paid}}
 
@@ -239,12 +254,12 @@ const sro=new ResizeObserver(drawScene);sro.observe(scene);
 
 /* ---------- top ---------- */
 function renderTop(){
- const s=S.settings,w=wed(),wd=D(s.wedding),dp=D(s.depart),rt=D(s.ret),t=totals(),tg=num(s.target),n=tripN();
+ const s=S.settings,w=wed(),wd=D(s.wedding),ts=tripStart(),te=tripEnd(),t=totals(),tg=num(s.target),n=tripN();
  const today=new Date();today.setHours(0,0,0,0);const left=wd?days(today,wd):null;
- const after=honey().reduce((a,x)=>a+num(x.nights),0),wk=Math.round(after/7);
+ const after=w&&D(w.end)&&te?days(D(w.end),te):honey().reduce((a,x)=>a+nightsOf(x),0),wk=Math.round(after/7);
  $('#title').textContent=`Married in ${w&&w.name?w.name:'Greece'}, then ${wk?wk+' week'+(wk>1?'s':''):'5 weeks'} away`;
  const hm=honey().filter(x=>x.name).map(x=>x.name);
- $('#sub').textContent=dp&&rt?`${fmt(dp,{day:'numeric',month:'long',year:'numeric'})} to ${fmt(rt,{day:'numeric',month:'long',year:'numeric'})}${hm.length?' · honeymoon in '+hm.join(', '):''}`:'Choose where you’ll marry and where you’ll go after, then set your dates.';
+ $('#sub').textContent=ts&&te?`${fmt(ts,{day:'numeric',month:'long',year:'numeric'})} to ${fmt(te,{day:'numeric',month:'long',year:'numeric'})}${hm.length?' · honeymoon in '+hm.join(', '):''}`:'Add your wedding country and honeymoon countries with their dates.';
  const yes=S.guests.filter(g=>g.rsvp==='Yes').length;
  $('#stats').innerHTML=[
   ['rose',left===null?'Pick a date':left>0?`${left} days`:left===0?'Today':'Married',wd?`to go · ${fmt(wd,{weekday:'short',day:'numeric',month:'short',year:'numeric'})}`:'until the wedding'],
@@ -252,44 +267,50 @@ function renderTop(){
   ['',money(t.est),tg?(t.est<=tg?`of ${money(tg)} budget`:`${money(t.est-tg)} over budget`):'estimated total'],
   ['',S.guests.length?`${yes} / ${S.guests.length}`:'—','guests confirmed']
  ].map(f=>`<div class="stat ${f[0]}"><b>${esc(f[1])}</b><span>${esc(f[2])}</span></div>`).join('');
- const m=stopDates();
- $('#stops').innerHTML=route().map((x,i)=>{const isW=w&&x.id===w.id;return `<div class="stop${isW?' w':''}"><span class="n">${isW?'♥':(w?i:i+1)}</span>${esc(x.name||'Unnamed')}<small>${num(x.nights)} nights${m[x.id].s?' · '+dr(m[x.id]):''}</small></div>`}).join('');
+ $('#stops').innerHTML=route().map((x,i)=>{const isW=w&&x.id===w.id;return `<div class="stop${isW?' w':''}"><span class="n">${isW?'♥':(w?i:i+1)}</span>${esc(x.name||'Country to choose')}<small>${esc(ddr(x))}${nightsOf(x)?' · '+nightsOf(x)+' nights':''}</small></div>`}).join('');
  drawScene();
 }
 
 /* ---------- views ---------- */
-const TABS=[['trip','Trip'],['budget','Budget'],['guests','Guests'],['checklist','Checklist'],['legal','Legal']];
-let cur=TABS.some(t=>t[0]===location.hash.slice(1))?location.hash.slice(1):'trip';
+const TABS=[['destinations','Destinations'],['itinerary','Itinerary'],['budget','Budget'],['guests','Guests'],['checklist','Checklist'],['legal','Legal']];
+let cur=TABS.some(t=>t[0]===location.hash.slice(1))?location.hash.slice(1):'destinations';
 function renderTabs(){$('#tabs').innerHTML=TABS.map(t=>`<button class="tab" role="tab" data-act="tab" data-id="${t[0]}" aria-selected="${t[0]===cur}">${t[1]}</button>`).join('')}
 const inp=(c,id,f,v,type='text',extra='')=>`<input type="${type}" data-c="${c}" data-id="${esc(id)}" data-f="${f}" value="${esc(v)}" ${extra}>`;
-const wxBtns=x=>`<div class="wx" role="group" aria-label="Weather for your dates">${WX.map((o,i)=>`<button data-act="wx" data-id="${esc(x.id)}" data-v="${i+1}" aria-pressed="${num(x.season)===i+1}">${o}</button>`).join('')}</div>`;
-function fields(x){return `<div class="row"><label class="f">Where exactly${inp('dests',x.id,'where',x.where,'text','placeholder="Town, island or venue"')}</label><label class="f">Nights${inp('dests',x.id,'nights',x.nights,'number','min="0"')}</label></div>
-<label class="f" style="margin-bottom:2px">Weather for your dates</label>${wxBtns(x)}
-<label class="f" style="margin:0">Notes${inp('dests',x.id,'notes',x.notes,'text','placeholder="Ideas, places to stay, things to do"')}</label>`}
+const nlab=x=>nightsOf(x)?`${nightsOf(x)} nights`:'';
 const V={};
-V.trip=()=>{const w=wed(),hm=honey(),m=stopDates();return `<div class="cols"><div>
-<div class="head"><div><h2>Where you’ll get married</h2><p class="muted">The wedding is the first stop. Each stop’s dates follow on from your departure date.</p></div></div>
-${w?`<article class="wedcard"><div class="ctop"><span class="badge"><svg style="color:var(--rose)"><use href="#rings"/></svg>Wedding</span><span class="dates" data-dates="${esc(w.id)}">${dr(m[w.id])}</span><button class="ic del" data-act="del" data-c="dests" data-id="${esc(w.id)}" aria-label="Remove wedding location">✕</button></div>
+V.destinations=()=>{const w=wed(),hm=honey();return `<div class="cols"><div>
+<div class="head"><div><h2>Wedding</h2><p class="muted">The country you’ll marry in, and when you’ll be there.</p></div></div>
+${w?`<article class="wedcard"><div class="ctop"><span class="badge"><svg style="color:var(--rose)"><use href="#rings"/></svg>Wedding</span><span class="dates" data-nl="${esc(w.id)}">${nlab(w)}</span><button class="ic del" data-act="del" data-c="dests" data-id="${esc(w.id)}" aria-label="Remove wedding country">✕</button></div>
 <input class="nameIn" data-c="dests" data-id="${esc(w.id)}" data-f="name" value="${esc(w.name)}" placeholder="Country" aria-label="Country">
-${fields(w)}</article>`:`<div class="empty"><svg style="color:var(--rose)"><use href="#rings"/></svg><p class="muted">No wedding location yet.</p><button class="btn rose" data-act="addwed">Add the wedding location</button></div>`}
-<div class="head" style="margin-top:40px"><div><h2>Honeymoon after</h2><p class="muted">${hm.length?`${hm.length} stop${hm.length>1?'s':''}, in travel order. Use the arrows to reorder.`:'Where you’ll travel after the wedding.'}</p></div></div>
-<div class="tl">${hm.map((x,i)=>`<article class="hm"><span class="dot">${i+1}</span><div class="ctop"><input class="nameIn" style="font-size:22px" data-c="dests" data-id="${esc(x.id)}" data-f="name" value="${esc(x.name)}" placeholder="Country" aria-label="Country"><span class="dates" data-dates="${esc(x.id)}">${dr(m[x.id])}</span>
-<button class="ic" data-act="up" data-id="${esc(x.id)}" aria-label="Move earlier" ${i===0?'disabled':''}>↑</button><button class="ic" data-act="down" data-id="${esc(x.id)}" aria-label="Move later" ${i===hm.length-1?'disabled':''}>↓</button><button class="ic del" data-act="del" data-c="dests" data-id="${esc(x.id)}" aria-label="Remove stop">✕</button></div>
-${fields(x)}<button class="btn sm" data-act="makewed" data-id="${esc(x.id)}" style="margin-top:12px">Get married here instead</button></article>`).join('')}
-<div class="addcard"><button class="btn pri" data-act="addhm">＋ Add a honeymoon stop</button></div></div>
-</div><aside class="side"><div class="panel"><h3>Dates</h3>
-<label class="f">Leave Adelaide${inp('settings','','depart',S.settings.depart,'date')}</label>
-<label class="f">Wedding day${inp('settings','','wedding',S.settings.wedding,'date')}</label>
-<label class="f">Fly home${inp('settings','','ret',S.settings.ret,'date')}</label>
-<label class="f" style="margin:0">Guests coming${inp('settings','','guests',S.settings.guests||'','number','min="0" placeholder="0"')}</label>
+<div class="row3"><label class="f">Arrive${inp('dests',w.id,'start',w.start,'date')}</label><label class="f">Leave${inp('dests',w.id,'end',w.end,'date')}</label><label class="f">Wedding day${inp('settings','','wedding',S.settings.wedding,'date')}</label></div></article>`
+:`<div class="empty"><svg style="color:var(--rose)"><use href="#rings"/></svg><p class="muted">No wedding country yet.</p><button class="btn rose" data-act="addwed">Add the wedding country</button></div>`}
+<div class="head" style="margin-top:40px"><div><h2>Honeymoon</h2><p class="muted">${hm.length?`${hm.length} countr${hm.length>1?'ies':'y'}, sorted by date.`:'The countries you’ll travel to after the wedding.'}</p></div></div>
+<div class="tl">${hm.map((x,i)=>`<article class="hm"><span class="dot">${i+1}</span><div class="ctop"><input class="nameIn" style="font-size:22px" data-c="dests" data-id="${esc(x.id)}" data-f="name" value="${esc(x.name)}" placeholder="Country" aria-label="Country"><span class="dates" data-nl="${esc(x.id)}">${nlab(x)}</span><button class="ic del" data-act="del" data-c="dests" data-id="${esc(x.id)}" aria-label="Remove country">✕</button></div>
+<div class="row2"><label class="f">Arrive${inp('dests',x.id,'start',x.start,'date')}</label><label class="f">Leave${inp('dests',x.id,'end',x.end,'date')}</label></div>
+<button class="btn sm" data-act="makewed" data-id="${esc(x.id)}">Get married here instead</button></article>`).join('')}
+<div class="addcard"><button class="btn pri" data-act="addhm">＋ Add a honeymoon country</button></div></div>
+</div><aside class="side"><div class="panel"><h3>Whole trip</h3>
+<dl class="kv"><dt>Leave Adelaide</dt><dd>${fmt(tripStart())}</dd><dt>Home</dt><dd>${fmt(tripEnd())}</dd><dt>Total</dt><dd id="tn">${tripN()?tripN()+' nights':'—'}</dd></dl>
 <p class="check" id="chk"></p></div>
 <p class="note" style="padding:0 6px">SA school summer holidays: 11 Dec 2026 – 26 Jan 2027, and 11 Dec 2027 – 30 Jan 2028.</p></aside></div>`};
-function checks(){const el=$('#chk');if(!el)return;const s=S.settings,d=D(s.depart),r=D(s.ret),w=D(s.wedding),n=tripN(),sum=route().reduce((a,x)=>a+num(x.nights),0),m=stopDates(),wl=wed(),out=[];let warn=false;
- if(w&&d&&r&&(w<d||w>r)){out.push('The wedding day is outside your travel dates.');warn=true}
- else if(w&&wl&&m[wl.id].s&&!(w>=m[wl.id].s&&w<m[wl.id].e)){out.push(`The wedding day isn’t during the ${wl.name||'wedding'} stop.`);warn=true}
- if(n&&route().length&&sum!==n){out.push(`Stops add up to ${sum} nights; your dates give ${n}.`);warn=true}
- if(!out.length&&n&&route().length)out.push(`All ${n} nights accounted for.`);
- el.textContent=out.join(' ');el.className='check'+(warn?' warn':'')}
+V.itinerary=()=>{const r=route(),w=wed();if(!r.length)return `<div class="empty"><p class="muted">Add your wedding and honeymoon countries first, then break each one down here.</p><button class="btn pri" data-act="tab" data-id="destinations">Go to Destinations</button></div>`;
+ return `<div class="head"><div><h2>Itinerary</h2><p class="muted">Break each country into the places you’ll stay. Each place’s dates follow on from the country’s arrival date.</p></div></div>
+${r.map((x,i)=>{const isW=w&&x.id===w.id,m=stopDates(x),wd=D(S.settings.wedding);return `<section class="${isW?'wedcard':'hm'} itb">
+<div class="ctop" style="flex-wrap:wrap"><div style="display:flex;align-items:center;gap:12px">${isW?'<span class="badge"><svg style="color:var(--rose)"><use href="#rings"/></svg></span>':`<span class="num">${w?i:i+1}</span>`}<h3 style="font-size:26px">${esc(x.name||'Country to choose')}</h3></div><span class="dates">${esc(ddr(x))}${nightsOf(x)?' · '+nightsOf(x)+' nights':''}${isW&&wd?' · wedding '+fmt(wd,{weekday:'short',day:'numeric',month:'short'}):''}</span></div>
+${x.stops.length?`<div class="tbl" style="margin-top:14px"><table class="stack"><thead><tr><th>Place</th><th class="r">Nights</th><th>Dates</th><th>Staying at</th><th>Notes</th><th></th></tr></thead><tbody>
+${x.stops.map(t=>`<tr><td class="full" data-l="Place">${inp('stops',t.id,'place',t.place,'text',`data-p="${esc(x.id)}" placeholder="City, island or town" aria-label="Place"`)}</td><td data-l="Nights" style="width:92px">${inp('stops',t.id,'nights',t.nights,'number',`data-p="${esc(x.id)}" min="0" aria-label="Nights"`)}</td><td data-l="Dates" class="nw" style="width:130px" data-sd="${esc(x.id)}:${esc(t.id)}">${dr(m[t.id])}</td><td class="full" data-l="Staying at">${inp('stops',t.id,'stay',t.stay,'text',`data-p="${esc(x.id)}" placeholder="Hotel / Airbnb" aria-label="Staying at"`)}</td><td class="full" data-l="Notes">${inp('stops',t.id,'notes',t.notes,'text',`data-p="${esc(x.id)}" placeholder="Things to do, transport" aria-label="Notes"`)}</td><td style="width:44px"><button class="ic del" data-act="del" data-c="stops" data-p="${esc(x.id)}" data-id="${esc(t.id)}" aria-label="Remove place">✕</button></td></tr>`).join('')}
+</tbody></table></div>`:''}
+<div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-top:14px"><button class="btn sm" data-act="addstop" data-id="${esc(x.id)}">＋ Add a place</button><span class="check" data-ck="${esc(x.id)}"></span></div></section>`}).join('')}`};
+function checks(){
+ const el=$('#chk');if(el){const r=route(),w=wed(),wd=D(S.settings.wedding),out=[];let warn=false;
+  if(w&&wd&&D(w.start)&&D(w.end)&&(wd<D(w.start)||wd>D(w.end))){out.push(`The wedding day isn’t during your ${w.name||'wedding'} dates.`);warn=true}
+  for(const x of r)if(D(x.start)&&D(x.end)&&D(x.end)<=D(x.start)){out.push(`${x.name||'A country'}: leave date is before arrival.`);warn=true}
+  for(let i=1;i<r.length;i++){const a=r[i-1],b=r[i];if(!D(a.end)||!D(b.start))continue;const g=days(D(a.end),D(b.start));if(g<0){out.push(`${a.name||'One country'} and ${b.name||'the next'} overlap by ${-g} night${g<-1?'s':''}.`);warn=true}else if(g>0){out.push(`${g} night${g>1?'s':''} unplanned between ${a.name||'one country'} and ${b.name||'the next'}.`);warn=true}}
+  if(!out.length&&r.length&&r.every(x=>x.start&&x.end))out.push('Dates line up with no gaps.');
+  el.textContent=out.join(' ');el.className='check'+(warn?' warn':'')}
+ document.querySelectorAll('[data-ck]').forEach(c=>{const x=S.dests.find(d=>d.id===c.dataset.ck);if(!x)return;const n=nightsOf(x),u=x.stops.reduce((a,t)=>a+num(t.nights),0);
+  if(!x.stops.length){c.textContent=n?`${n} nights to plan`:'';c.className='check'}else if(n&&u!==n){c.textContent=`Places cover ${u} of ${n} nights`;c.className='check warn'}else{c.textContent=n?`All ${n} nights planned`:`${u} nights`;c.className='check'}});
+}
 V.budget=()=>{const cats=['Legal','Wedding','Travel','Spending','Other'];return `
 <div class="head"><div><h2>Budget</h2><p class="muted">Enter quotes as estimates, then real amounts as you pay. Rename, delete or add lines.</p></div></div>
 <div id="bsum"></div>
@@ -316,7 +337,7 @@ ${groups.map(g=>{const ts=S.tasks.filter(t=>t.when===g);return ts.length?`<div c
 <label class="f">When<select id="tWhen">${WHEN.map(w=>`<option>${w}</option>`).join('')}</select></label>
 <button class="btn pri" type="submit">＋ Add</button></form></aside></div>`};
 function noimMsg(){const lg=D(S.settings.legalDate);if(!lg)return'Set a date';lg.setMonth(lg.getMonth()-1);return fmt(lg)}
-function passMsg(){const r=D(S.settings.ret);if(!r)return'Set a return date';r.setMonth(r.getMonth()+6);return fmt(r)}
+function passMsg(){const r=tripEnd();if(!r)return'Set your dates';r.setMonth(r.getMonth()+6);return fmt(r)}
 V.legal=()=>`<div class="cols"><div class="legal">
 <div class="head"><div><h2>Two ways to make it legal</h2><p class="muted">Marry legally where you hold the wedding, or do a short legal ceremony in Adelaide and make the overseas wedding a symbolic one. Which works depends on the country.</p></div></div>
 <h3>Legal at home, symbolic overseas</h3>
@@ -342,24 +363,27 @@ function renderAll(){renderTop();renderTabs();renderView()}
 
 /* ---------- editing ---------- */
 function setField(el){const c=el.dataset.c,f=el.dataset.f;let v=el.type==='checkbox'?el.checked:el.value;if(el.type==='number')v=v===''?'':num(v);
- if(c==='settings'){if(f==='notes')S.notes=v;else S.settings[f]=v}else{const r=S[c].find(x=>x.id===el.dataset.id);if(r)r[f]=v}}
-function live(){renderTop();renderBudgetSum();checks();const m=stopDates();document.querySelectorAll('[data-dates]').forEach(e=>{e.textContent=dr(m[e.dataset.dates])});const a=$('#noim');if(a)a.textContent=noimMsg();const b=$('#pass');if(b)b.textContent=passMsg()}
+ if(c==='settings'){if(f==='notes')S.notes=v;else S.settings[f]=v}else if(c==='stops'){const d=S.dests.find(x=>x.id===el.dataset.p);const r=d&&d.stops.find(x=>x.id===el.dataset.id);if(r)r[f]=v}else{const r=S[c].find(x=>x.id===el.dataset.id);if(r)r[f]=v}}
+function live(){renderTop();renderBudgetSum();checks();
+ document.querySelectorAll('[data-sd]').forEach(e=>{const [d,t]=e.dataset.sd.split(':');const x=S.dests.find(y=>y.id===d);if(x)e.textContent=dr(stopDates(x)[t])});
+ document.querySelectorAll('[data-nl]').forEach(e=>{const x=S.dests.find(y=>y.id===e.dataset.nl);if(x)e.textContent=nlab(x)});
+ const tn=$('#tn');if(tn)tn.textContent=tripN()?tripN()+' nights':'—';
+ const a=$('#noim');if(a)a.textContent=noimMsg();const b=$('#pass');if(b)b.textContent=passMsg()}
 document.addEventListener('input',e=>{const el=e.target;if(!el.dataset||!el.dataset.c||el.type==='checkbox'||el.tagName==='SELECT')return;setField(el);save();live()});
-document.addEventListener('change',e=>{const el=e.target;if(!el.dataset||!el.dataset.c)return;if(el.type==='checkbox'||el.tagName==='SELECT'){setField(el);save();if(cur==='checklist'||cur==='guests')renderView();live()}});
+document.addEventListener('change',e=>{const el=e.target;if(!el.dataset||!el.dataset.c)return;if(el.type==='checkbox'||el.tagName==='SELECT'){setField(el);save();if(cur==='checklist'||cur==='guests')renderView();live()}else if(el.type==='date'&&cur==='destinations'){setField(el);save();renderView();live()}});
 let undoBuf=null,toastT;
 function toast(m){$('#toastMsg').textContent=m;$('#toast').classList.add('show');clearTimeout(toastT);toastT=setTimeout(()=>$('#toast').classList.remove('show'),6000)}
-$('#undo').addEventListener('click',()=>{if(!undoBuf)return;S[undoBuf.c].splice(undoBuf.i,0,undoBuf.row);if(undoBuf.wasWed)S.settings.weddingId=undoBuf.row.id;undoBuf=null;$('#toast').classList.remove('show');save();renderAll()});
-const newDest=()=>({id:uid(),name:'',where:'',nights:7,season:0,notes:''});
-function focusNew(id){const i=document.querySelector(`input[data-id="${id}"][data-f="name"]`);if(i){i.focus();i.scrollIntoView({block:'center',behavior:'smooth'})}}
+$('#undo').addEventListener('click',()=>{if(!undoBuf)return;undoBuf.arr.splice(undoBuf.i,0,undoBuf.row);if(undoBuf.wasWed)S.settings.weddingId=undoBuf.row.id;undoBuf=null;$('#toast').classList.remove('show');save();renderAll()});
+const newDest=()=>({id:uid(),name:'',start:'',end:'',stops:[]});
+function focusNew(id){const i=document.querySelector(`input[data-id="${id}"]:not([type=checkbox])`);if(i){i.focus();i.scrollIntoView({block:'center',behavior:'smooth'})}}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b||b.disabled)return;const a=b.dataset.act,c=b.dataset.c,id=b.dataset.id;
  if(a==='tab'){cur=id;renderTabs();renderView();try{history.replaceState(null,'','#'+id)}catch(err){}return}
  if(a==='addwed'){const r=newDest();S.dests.unshift(r);S.settings.weddingId=r.id;save();renderAll();focusNew(r.id);return}
- if(a==='addhm'){const r=newDest();S.dests.push(r);save();renderAll();focusNew(r.id);return}
+ if(a==='addhm'){const r=newDest();const te=tripEnd();if(te)r.start=iso(te);S.dests.push(r);save();renderAll();focusNew(r.id);return}
  if(a==='makewed'){S.settings.weddingId=id;save();renderAll();window.scrollTo({top:$('#view').offsetTop-80,behavior:'smooth'});return}
- if(a==='wx'){const r=S.dests.find(x=>x.id===id);if(!r)return;const v=num(b.dataset.v);r.season=r.season===v?0:v;save();b.parentElement.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',String(num(x.dataset.v)===r.season)));return}
- if(a==='up'||a==='down'){const hm=honey(),i=hm.findIndex(x=>x.id===id),j=a==='up'?i-1:i+1;if(i<0||j<0||j>=hm.length)return;const ai=S.dests.indexOf(hm[i]),aj=S.dests.indexOf(hm[j]);[S.dests[ai],S.dests[aj]]=[S.dests[aj],S.dests[ai]];save();renderAll();return}
- if(a==='add'){const row=c==='budget'?{id:uid(),cat:'Other',item:'',est:0,actual:0,paid:false}:{id:uid(),name:'',side:'Both',rsvp:'Invited',flights:false,notes:''};S[c].push(row);save();renderAll();const ins=document.querySelector(`input[data-id="${row.id}"]:not([type=checkbox])`);if(ins)ins.focus();return}
- if(a==='del'){e.preventDefault();const i=S[c].findIndex(x=>x.id===id);if(i<0)return;const wasWed=c==='dests'&&S.settings.weddingId===id;undoBuf={c,i,row:S[c][i],wasWed};S[c].splice(i,1);if(wasWed)S.settings.weddingId='';save();renderAll();toast('Removed.')}});
+ if(a==='addstop'){const x=S.dests.find(d=>d.id===id);if(!x)return;const t={id:uid(),place:'',nights:'',stay:'',notes:''};x.stops.push(t);save();renderAll();focusNew(t.id);return}
+ if(a==='add'){const row=c==='budget'?{id:uid(),cat:'Other',item:'',est:0,actual:0,paid:false}:{id:uid(),name:'',side:'Both',rsvp:'Invited',flights:false,notes:''};S[c].push(row);save();renderAll();focusNew(row.id);return}
+ if(a==='del'){e.preventDefault();const arr=c==='stops'?((S.dests.find(x=>x.id===b.dataset.p)||{}).stops||[]):S[c];const i=arr.findIndex(x=>x.id===id);if(i<0)return;const wasWed=c==='dests'&&S.settings.weddingId===id;undoBuf={arr,i,row:arr[i],wasWed};arr.splice(i,1);if(wasWed)S.settings.weddingId='';save();renderAll();toast('Removed.')}});
 addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(TABS.some(t=>t[0]===h)&&h!==cur){cur=h;renderTabs();renderView()}});
 
 /* ---------- saving: Supabase shared copy, device fallback ---------- */
